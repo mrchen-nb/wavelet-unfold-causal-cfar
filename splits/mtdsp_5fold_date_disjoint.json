@@ -1,0 +1,31 @@
+{
+  "version": "v4_20261118",
+  "rule": "按采集日期(Session/Date)划分 + 同切片主目标跨日同集合；必须经 s55_split_audit.py 验证 PASS",
+  "dev": {
+    "train": ["fish-a", "work", "unk", "tug", "cont2", "pax2", "fish-b"],
+    "val": ["pax", "cont"],
+    "test": ["cargo", "sar", "sar2", "chem0305", "chem0312"]
+  },
+  "cv4": {
+    "F1": {
+      "train": ["cargo", "fish-a", "sar", "sar2", "chem0305", "chem0312", "fish-b"],
+      "val": ["pax", "cont"],
+      "test": ["work", "unk", "tug", "cont2", "pax2"]
+    },
+    "F2": {
+      "train": ["fish-a", "work", "unk", "tug", "cont2", "pax2", "chem0305", "chem0312", "fish-b"],
+      "val": ["sar", "sar2"],
+      "test": ["pax", "cont", "cargo"]
+    },
+    "F3": {
+      "train": ["cargo", "work", "unk", "tug", "cont2", "pax2", "chem0305", "chem0312", "fish-b"],
+      "val": ["pax", "cont"],
+      "test": ["fish-a", "sar", "sar2"]
+    },
+    "F4": {
+      "train": ["cargo", "fish-a", "work", "unk", "tug", "cont2", "pax2", "sar", "sar2"],
+      "val": ["pax", "cont"],
+      "test": ["chem0305", "chem0312", "fish-b"]
+    }
+  }
+}
