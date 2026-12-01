@@ -46,8 +46,8 @@ Evaluated identically across all 14 MTDSP scenes (`4,545` frames, `32,166` groun
 
 | Detector | Params | `0.25°ref` Pd (%) | `2.0°` Pd (%) | `FA=1` Pd (%) | `<24 dB` Weak Pd (%) | `F3/F4` Static -> Causal Drift (`causal_cen_k10`) |
 |---|---|---|---|---|---|---|
-| `SO-T8_HH` (Classical) | — | 78.49 | 87.40 | 54.53 | — | 2.39× -> 0.01× *(Regime II)* |
-| `Cone-Tyler` (MIG) | — | 83.61† | 89.89† | — | — | 3.30× -> 0.01× *(Regime II)* |
+| `SO-T8_HH` (Classical) | — | 78.49 | 87.40 | 54.53 | 26.4 | 2.39× -> 0.01× *(Regime II)* |
+| `Cone-Tyler` (MIG) | — | 83.31 | 92.9 | 59.5 | 39.4 | 3.30× -> 0.01× *(Regime II)* |
 | `U-Net Focal` | 2,112,785 | 89.59 | 95.70 | 56.48 | 52.98 | 1.08× -> 0.57× |
 | `Diff-NP` (TGRS'23) | 2,112,785 | 90.23 | 97.04 | 68.46 | 63.05 | 4.86× -> 0.38× |
 | `STF-FACC` *(26ch engineered ref. baseline)* | 335,982 | 91.04 | 97.39 | 67.47 | 65.52 | 2.97× -> 0.58× |
@@ -57,11 +57,12 @@ Evaluated identically across all 14 MTDSP scenes (`4,545` frames, `32,166` groun
 | **`Ours-4ch` (`wavelet_rpca`)** | **285,841** | **96.35** | **98.05** | **69.88** | 69.84 | 4.29× -> **0.65×** (`92.73%` Pd) |
 | **`Ours-26ch+IQ` (`wavelet_rpca_iq`)** | **296,665** | **95.74** | **97.84** | **69.01** | **72.76** | 2.14× -> **0.51×** (`92.53%` Pd) |
 
-*Note: 5-fold pooled causal deploy performance across all splits (`dev + F1–F4`): `94.40% Pd` at `0.59×` drift (`Ours-4ch`) and `94.34% Pd` at `0.52×` drift (`Ours-26ch+IQ`). †Averaged across the 14 disjoint test-fold scenes (`All-14`).*
+*Note: 5-fold pooled causal deploy performance across all splits (`dev + F1–F4`): `94.40% Pd` at `0.59×` drift (`Ours-4ch`) and `94.34% Pd` at `0.52×` drift (`Ours-26ch+IQ`). Across the 14 disjoint test-fold scenes (`F1–F4`, equally weighted `All-14`), `Cone-Tyler` averages `83.61%` and `SO-T8_HH` `77.82%`, vs `96.33%` (`Ours-4ch`) and `95.12%` (`Ours-26ch+IQ`).*
 
-### 2. Geo-Physical Sea-State & Cross-Sensor Generalization (Zero-Retraining Audits)
-- **Calm (`BF 1–2, Hs=0.20 m`) vs High-Wind / Rough (`BF 5–6, 8.1–12.1 m/s`)**: `STF-FACC (26ch)` drops `-10.99 pp` (`97.63% -> 86.64%`) and `CFARnet-H0` drops `-10.08 pp` (`95.93% -> 85.85%`), whereas `Ours-4ch` maintains **`96.04% -> 95.32%`** (`+0.72 pp` delta) and `Ours-26ch+IQ` maintains **`93.86% -> 95.16%`**.
-- **Shared-Sigma Drift Closure (Real-Frame Verification, Theorem 1(2))**: On empirical MTDSP training stats (`delta_sigma_V = 0.0486`, `delta_sigma_H = 0.0738`), enforcing `sv_s = av_s, sh_s = ah_s` collapses `+12 dB` log-shift `Logit L_inf` from `3.58` down to **`0.0002`** (`asym (+12, 0) dB`: `2.67 -> 0.0001`), locks fixed-threshold deploy drift identically at `1.66×`, and cuts physical `-12/+12 dB` logit drift by `~2.4×–3.5×`.
+### 2. Geo-Physical Sea-State & Cross-Sensor Generalization (Audited Results)
+- **Calm (`BF 1–2, Hs=0.20 m`) vs High-Wind / Rough (`BF 5–6, 8.1–12.1 m/s`)**: `STF-FACC (26ch)` drops `-10.99 pp` (`97.63% -> 86.64%`) and `CFARnet-H0` drops `-10.08 pp` (`95.93% -> 85.85%`), whereas `Ours-4ch` maintains **`96.04% -> 95.32%`** (`-0.72 pp`) and `Ours-26ch+IQ` maintains **`93.86% -> 95.16%`** (`+1.30 pp`).
+- **Shared-Sigma Drift Closure (150-Epoch Real Checkpoints + Operator Verification, Theorem 1(2))**: On full 150-epoch `ckpt_best.pt` weights (`dev/F3/F4` × `4ch/26ch`, 6 groups), enforcing `sv_s = av_s, sh_s = ah_s` cuts the `+12 dB` fixed-threshold FA climb ratio `drift(+12dB)/drift(0dB)` from **`2.54` down to `0.93`** (`6/6` groups, locking `26ch` drift in **`0.93×–1.15×`**) and shrinks Logit $L_\infty$ by `3.4×` (`11.51 -> 3.44`); in controlled Track A log-shift audits, `+12 dB` `Logit L_inf` drops from `3.58` to **`0.0002`** (`asym`: `2.67 -> 0.0001`). Note that *post-hoc* σ replacement on models trained with independent σ induces a train/test background scale mismatch (`-10.95 pp` on `0.25°ref`), so shared σ must be enforced during training (or compensated without retraining via `causal_cen_k10`, which drops `F4 4ch` `+12 dB` drift from `14.25×` to `0.58×`).
+- **Causal M-of-N Confirmation (150-Epoch `40×12` Azimuth Gate)**: At matched actual FA rates (~22–29 FA/frame on dense BF 5 `fish-b`), `Ours-26ch` (`89.01%`) and `Ours-4ch` (`87.05%`) lead `DRPCA-Net` (`72.75%`) and `STF-FACC` (`67.61%`) by `+14` to `+21 pp` (and lead up to `+4.8 pp` at FA≈40 on `chem0312`, while comparable `-0.9 pp` around FA≈20), with binary `M-of-N` trading `1.1×–1.5×` fewer FAs for `3–8 pp` Pd.
 - **Cross-Sensor Single-Pol Transfer**: `HRSID-5603 Full` (`96.45%` overall loose Pd; **`93.03% Pd_loose / 82.32% core50 / 69.26% FA=10`** on complex inshore scenes), `NUAA-SIRST` (`99.24%` Pd), `NUDT-SIRST` (`97.88%` Pd).
 
 ---
