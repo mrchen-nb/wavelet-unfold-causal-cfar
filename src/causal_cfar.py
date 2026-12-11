@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Zero-leakage causal blind-censored order-statistic CFAR calibration & NMS post-processing."""
+"""Zero-leakage causal blind-censored order-statistic CFAR calibration & NMS post-processing (Theorem 2)."""
 
 from collections import deque
 from typing import Iterable, List, Optional, Tuple

@@ -13,10 +13,10 @@ if str(REPO_ROOT) not in sys.path:
 
 from src.rectify import dual_pol_guard_ring_rectify, guard_ring_bg, normalize_log_pol, single_pol_ms_rectify
 from src.wavelet_unfold import build_wavelet_rpca, haar_dwt, haar_idwt
-from src.losses import build_pol_and_ignore_mask, ignore_focal_dice_loss, peak_pauc_loss
+from src.losses import build_pol_and_ignore_mask, ignore_focal_dice_loss, peak_pauc_loss, soft_iou_focal_loss
 from src.causal_cfar import CausalBlindCensoredCFAR, nms_suppress
 from src.track_mn import CausalMNTracker
-from src.metrics import blob_area_a_cell, cluster_fa_and_pd
+from src.metrics import blob_area_a_cell, cluster_fa_and_pd, compute_cc_box_ap_f1, compute_ir_mask_metrics
 
 
 def test_exact_parameter_counts_and_odd_shapes():
@@ -163,3 +163,23 @@ def test_causal_mn_variable_pulse_height():
     assert out[0].shape == (556, 80) and not out[0].any()
     assert out[1].shape == (546, 80) and bool(out[1][273, 41]) is True and not out[1][50, 10]
     assert out[2].shape == (552, 80) and bool(out[2][276, 41]) is True
+
+
+def test_cross_protocol_seg_loss_and_metrics():
+    """Verify SoftIoU+Focal segmentation control loss and CC-box/IR-mask evaluators."""
+    lg = torch.full((1, 1, 32, 32), -4.0, requires_grad=True)
+    with torch.no_grad():
+        lg[:, :, 10:15, 12:17] = 4.0
+    ym = torch.zeros(1, 1, 32, 32)
+    ym[:, :, 10:15, 12:17] = 1.0
+    seg_l = soft_iou_focal_loss(lg, ym)
+    seg_l.backward()
+    assert torch.isfinite(seg_l) and torch.isfinite(lg.grad).all()
+
+    sc = lg.detach().numpy()[0, 0]
+    gt = ym.numpy()[0, 0] > 0.5
+    ir_m = compute_ir_mask_metrics([sc], [gt], thr=0.0)
+    assert ir_m["IoU"] == pytest.approx(100.0) and ir_m["Pd"] == pytest.approx(100.0) and ir_m["Fa_1e6"] == pytest.approx(0.0)
+
+    box_m = compute_cc_box_ap_f1([sc], [[(12.0, 10.0, 5.0, 5.0)]], thr=0.0)
+    assert box_m["AP50"] == pytest.approx(100.0) and box_m["AP75"] == pytest.approx(100.0) and box_m["best_F1_50"] == pytest.approx(100.0)

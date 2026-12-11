@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Zero-leakage causal M-of-N spatio-temporal binary track confirmation (R5)."""
+"""Zero-leakage causal M-of-N spatio-temporal binary track confirmation (Stage D)."""
 
 from collections import deque
 from typing import Iterable, List

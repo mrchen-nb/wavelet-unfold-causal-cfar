@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Upper-tail NMS Peak pAUC loss and dual-pol conjunction Bragg-unmasking mask (Proposition 2)."""
+"""Upper-tail NMS Peak pAUC loss, dual-pol Bragg-unmasking mask (Remark 1 & Lemma 1), and SoftIoU segmentation control."""
 
 from typing import Dict, Optional
 import torch
@@ -12,7 +12,7 @@ def build_pol_and_ignore_mask(
     scr_hh: torch.Tensor,
     scr_thr: float = 5.0,
 ) -> torch.Tensor:
-    """Construct dual-pol conjunction ignore mask `pol_and` (Proposition 2).
+    """Construct dual-pol conjunction ignore mask `pol_and` (Remark 1).
 
     Ignores unknown bright metallic ships (`SCR_VV > thr & SCR_HH > thr`) while preserving
     100% of VV-dominant breaking Bragg sea spikes (`SCR_VV > thr & SCR_HH <= thr`) as active negatives.
@@ -140,3 +140,22 @@ def peak_pauc_loss(
         pauc_loss = 0.5 * l_w + 0.5 * l_c
 
     return total + float(lam_pauc) * pauc_loss + tail_loss
+
+
+def soft_iou_focal_loss(
+    logit: torch.Tensor,
+    target: torch.Tensor,
+    aux: Optional[Dict[str, torch.Tensor]] = None,
+    ignore: Optional[torch.Tensor] = None,
+    lam_rec: float = 0.15,
+) -> torch.Tensor:
+    """SoftIoU + Focal-BCE (+ optional reconstruction) loss for segmentation controls (RI-WUNet-MS-Seg)."""
+    p = torch.sigmoid(logit)
+    valid = torch.ones_like(target) if ignore is None else torch.clamp(1.0 - ignore + target, 0.0, 1.0)
+    inter = (p * target * valid).sum(dim=(1, 2, 3))
+    union = ((p + target - p * target) * valid).sum(dim=(1, 2, 3))
+    soft_iou = (1.0 - (inter + 1.0) / (union + 1.0)).mean()
+    focal_bce = ignore_focal_dice_loss(logit, target, ignore=ignore, dice_w=0.0)
+    total = soft_iou + 0.5 * focal_bce
+    rec_loss = compute_rec_loss(aux, target, ignore=ignore)
+    return total if rec_loss is None else (total + float(lam_rec) * rec_loss)

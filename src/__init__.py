@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Radiometric-Invariant Wavelet Proximal Unfolding with Upper-Tail Peak Ranking
-and Zero-Leakage Causal CFAR Calibration.
+"""Three-Stage Operational Invariance and Zero-Leakage Causal Calibration
+for Small-Target Detection in Sea Clutter.
 """
 
 from .rectify import (
@@ -22,10 +22,17 @@ from .losses import (
     build_pol_and_ignore_mask,
     peak_pauc_loss,
     compute_rec_loss,
+    soft_iou_focal_loss,
 )
 from .causal_cfar import nms_suppress, CausalBlindCensoredCFAR
 from .track_mn import CausalMNTracker
-from .metrics import blob_area_a_cell, cluster_fa_and_pd, deploy_drift_ratio
+from .metrics import (
+    blob_area_a_cell,
+    cluster_fa_and_pd,
+    deploy_drift_ratio,
+    compute_cc_box_ap_f1,
+    compute_ir_mask_metrics,
+)
 
 __all__ = [
     "guard_ring_bg",
@@ -42,10 +49,13 @@ __all__ = [
     "build_pol_and_ignore_mask",
     "peak_pauc_loss",
     "compute_rec_loss",
+    "soft_iou_focal_loss",
     "nms_suppress",
     "CausalBlindCensoredCFAR",
     "CausalMNTracker",
     "blob_area_a_cell",
     "cluster_fa_and_pd",
     "deploy_drift_ratio",
+    "compute_cc_box_ap_f1",
+    "compute_ir_mask_metrics",
 ]

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Verify Theorem 1, Proposition 2, and Proposition 3 mathematically in seconds (CPU/GPU)."""
+"""Verify Theorem 1, Remark 1 & Lemma 1, and Theorem 2 mathematically in seconds (CPU/GPU)."""
 
 import sys
 from pathlib import Path
@@ -81,8 +81,8 @@ def check_theorem_1():
     print(f"  - Theorem 1(3) Haar Parseval verified: E_in={e_in:.2f}, E_sub={e_sub:.2f}, max_rec_err={e_rec:.2e}")
 
 
-def check_proposition_2():
-    print("[Proposition 2] Checking NMS A_cell Collapse & pol_and Bragg Unmasking...")
+def check_remark1_and_lemma1():
+    print("[Remark 1 & Lemma 1] Checking NMS A_cell Collapse & pol_and Bragg Unmasking...")
     rng = np.random.default_rng(7)
     score = rng.normal(0.0, 0.35, (1, 128, 128)).astype(np.float32)
     score[0, 30:35, 40:46] += 4.5
@@ -110,11 +110,11 @@ def check_proposition_2():
     loss = peak_pauc_loss(lg, None, ym, ym, None, pm)
     loss.backward()
     assert torch.isfinite(loss) and torch.isfinite(lg.grad).all()
-    print(f"  - Proposition 2 verified: A_raw={a_raw:.2f} -> A_nms={a_nms:.2f}; pol_and unmasks VV Bragg spike.")
+    print(f"  - Remark 1 & Lemma 1 verified: A_raw={a_raw:.2f} -> A_nms={a_nms:.2f}; pol_and unmasks VV Bragg spike.")
 
 
-def check_proposition_3():
-    print("[Proposition 3] Checking Causal Zero-Future Leakage & 40% Burst Breakdown Robustness...")
+def check_theorem_2():
+    print("[Theorem 2] Checking Causal Zero-Future Leakage & 40% Burst Breakdown Robustness...")
     rng = np.random.default_rng(99)
     seq_len = 25
     seq = [nms_suppress(rng.normal(0, 1, (128, 128)).astype(np.float32), 5) for _ in range(seq_len)]
@@ -145,11 +145,11 @@ def check_proposition_3():
     d1[11, 10] = True  # persistent target moves 1 px
     outs = trk.run_sequence([d0, d1])
     assert bool(outs[1][11, 10]) is True and bool(outs[0][25, 25]) is False and bool(outs[1][25, 25]) is False
-    print("  - Proposition 3 verified: exact zero-future-leakage, 40% breakdown immunity & M/N spike rejection.")
+    print("  - Theorem 2 verified: exact zero-future-leakage, 40% breakdown immunity & M/N spike rejection.")
 
 
 if __name__ == "__main__":
     check_theorem_1()
-    check_proposition_2()
-    check_proposition_3()
+    check_remark1_and_lemma1()
+    check_theorem_2()
     print("\nALL THEOREM VERIFICATIONS PASSED.")
